@@ -300,7 +300,8 @@ async function loadThreadsPost(url, opener) {
     }
     return latest ? { post: latest } : { post: null, error: 'no post data after 20 s' };
   } finally {
-    chrome.tabs.remove(tab.id).catch(() => {});
+    // Wait for it to go, so the tab strip is back as it was when the save ends.
+    await chrome.tabs.remove(tab.id).catch(() => {});
   }
 }
 

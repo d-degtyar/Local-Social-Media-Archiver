@@ -46,7 +46,9 @@ const PROFILE = 'https://www.threads.com/@vlad_girya1';
   const adds = calls.filter(c => c.path.includes('addFromURL'));
   // Social Stacks itself may exist already (the Eagle stand-in keeps state between test files).
   const postFolder = calls.find(c => c.path.includes('folder/create') && c.body.parent);
-  check('stacks: post folder inside Social Stacks, first file Main Cover', postFolder && adds.length === 2 && adds.every(a => a.body.folderId) && adds.every(a => a.body.folderId) && adds[0].body.tags.includes('Main Cover') && !adds[1].body.tags.includes('Main Cover'), describeCalls(calls));
+  check('stacks: post folder inside Social Stacks, first file Main Cover', postFolder && adds.length === 2 && adds.every(a => a.body.folderId) && adds.every(a => a.body.folderId) 
+    // Files go to Eagle in parallel, so the log order varies: match by name.
+    && adds.find(a => a.body.name.endsWith('-01'))?.body.tags.includes('Main Cover') && !adds.find(a => a.body.name.endsWith('-02'))?.body.tags.includes('Main Cover'), describeCalls(calls));
   await popup.page.uncheck('#stack-posts');
   status = await popup.press('#save-downloads');
   check('popup Save to Downloads: 2 media + note', /Downloaded: 2 media \+ note|Saving 2 media/.test(status), status);
@@ -70,10 +72,12 @@ const PROFILE = 'https://www.threads.com/@vlad_girya1';
   if (pick) {
     await post.evaluate(code => [...document.querySelectorAll(`a[href*="/post/${code}"]`)].find(a => a.getClientRects().length).click(), pick.code);
     await post.waitForTimeout(5000); await popup.open();
-    const before = (await worker.evaluate(() => chrome.tabs.query({}))).length;
+    const tabUrls = async () => (await worker.evaluate(() => chrome.tabs.query({}))).map(t => (t.pendingUrl || t.url || '').slice(0, 70));
+    const beforeUrls = await tabUrls(); const before = beforeUrls.length;
     status = await popup.quick('save-to-eagle'); calls = newEagleCalls();
-    const after = (await worker.evaluate(() => chrome.tabs.query({}))).length;
-    check(`in-site navigation (${pick.code}): video via background tab, tab closed`, /Saved to Eagle: 1 media/.test(status) && calls.some(c => /\.mp4/.test(c.body.url || '') && c.body.website.includes(pick.code)) && after === before, status);
+    const afterUrls = await tabUrls(); const after = afterUrls.length;
+    check(`in-site navigation (${pick.code}): video via background tab, tab closed`, /Saved to Eagle: 1 media/.test(status) && calls.some(c => /\.mp4/.test(c.body.url || '') && c.body.website.includes(pick.code)) && after === before,
+      `${status} | tabs ${before} → ${after}: ${afterUrls.filter(u => !beforeUrls.includes(u)).join(', ') || JSON.stringify(afterUrls)}\n      ${describeCalls(calls)} ${calls.map(c => c.body.website).join(' ')}`);
   } else check('in-site navigation: a later-loaded video post was found', false, JSON.stringify(later));
 
   await openThreads(post, CAROUSEL);
