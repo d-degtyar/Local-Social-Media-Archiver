@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.2.7 — In Chrome Web Store review
+## 0.2.8 — Unreleased
+
+- Stack categories: name folders inside Social Stacks (Branding, Motion…) and pick one under Stack posts in the popup; each stacked post then goes into Social Stacks › category › post instead of piling up in Social Stacks, and a single image goes straight into the category folder. The folder is found by name or created on the first save into it, so a category folder kept or made in Eagle is reused. Removing a category from the list leaves its Eagle folder alone.
+- With stacks on and categories set up, the right-click menu's "Save post to Eagle" lists them; the shortcut uses the category selected in the popup. Toasts and the popup name the category a post went into.
+- Category folders are created one at a time, so two saves into a new category do not make it twice.
+- Stacks guide: a tip on categories and on a smart folder for one category.
+
+## 0.2.7 — Published on the Chrome Web Store
 
 - Save without opening the popup: keyboard shortcuts Alt+Shift+S (to Eagle) and Alt+Shift+D (to Downloads), changeable in chrome://extensions/shortcuts, and "Save post to Eagle / to Downloads" in the right-click menu on pages, images, videos and links.
 - Shortcut and menu saves use the popup's Stack posts setting and work on any site through the same access a popup click gives (activeTab), so unsupported sites are tried without a permission prompt.

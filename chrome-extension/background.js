@@ -56,14 +56,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       if (!await isDevelopmentInstall()) return { error: 'Test mode needs an unpacked install.' };
       const tab = await chrome.tabs.get(message.tabId);
-      return { message: await quickSave(message.command, tab, message.source === 'menu' ? 'menu' : 'shortcut', message.hint || null) };
+      return { message: await quickSave(message.command, tab, message.source === 'menu' ? 'menu' : 'shortcut', message.hint || null, typeof message.category === 'string' ? message.category : undefined) };
     })().then(sendResponse).catch(error => sendResponse({ error: error.message }));
     return true;
   }
   if (message.type !== 'ARCHIVE_ACTIVE_TAB') return;
   (async () => {
     const tab = Number.isInteger(message.tabId) && await isDevelopmentInstall() ? await chrome.tabs.get(message.tabId) : null;
-    return archiveActiveTab(message.destination, message.universal === true, message.stack === true, tab);
+    return archiveActiveTab(message.destination, message.universal === true, message.stack === true, tab, false, null, typeof message.category === 'string' ? message.category : '');
   })().then(sendResponse).catch(error => sendResponse({ ok: false, error: error.message }));
   return true;
 });
@@ -78,18 +78,40 @@ async function isDevelopmentInstall() {
 // Stack posts option into storage for this; the result shows as a short toast
 // on the page and on the toolbar badge.
 const MENU_ITEMS = { 'save-to-eagle': 'Save post to Eagle', 'save-to-downloads': 'Save post to Downloads' };
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    for (const [id, title] of Object.entries(MENU_ITEMS)) {
-      chrome.contextMenus.create({ id, title, contexts: ['page', 'image', 'video', 'link'], documentUrlPatterns: ['http://*/*', 'https://*/*'] });
-    }
-  });
+// With stacks on and categories set up, "Save post to Eagle" becomes a
+// submenu with one item per category; rebuilt whenever those settings change.
+const CATEGORY_ITEM = 'save-to-eagle::';
+async function buildMenus() {
+  const { stackPosts = false, stackCategories = [] } = await chrome.storage.local.get(['stackPosts', 'stackCategories']).catch(() => ({}));
+  const base = { contexts: ['page', 'image', 'video', 'link'], documentUrlPatterns: ['http://*/*', 'https://*/*'] };
+  await new Promise(resolve => chrome.contextMenus.removeAll(resolve));
+  const create = item => new Promise(resolve => chrome.contextMenus.create({ ...base, ...item }, () => { void chrome.runtime.lastError; resolve(); }));
+  if (stackPosts === true && Array.isArray(stackCategories) && stackCategories.length) {
+    await create({ id: 'save-to-eagle-menu', title: MENU_ITEMS['save-to-eagle'] });
+    for (const [index, name] of stackCategories.entries()) await create({ id: `${CATEGORY_ITEM}${index}`, parentId: 'save-to-eagle-menu', title: name });
+    await create({ id: `${CATEGORY_ITEM}none`, parentId: 'save-to-eagle-menu', title: 'No category' });
+  } else {
+    await create({ id: 'save-to-eagle', title: MENU_ITEMS['save-to-eagle'] });
+  }
+  await create({ id: 'save-to-downloads', title: MENU_ITEMS['save-to-downloads'] });
+}
+let menuBuild = Promise.resolve();
+const rebuildMenus = () => { menuBuild = menuBuild.then(buildMenus).catch(() => {}); };
+chrome.runtime.onInstalled.addListener(rebuildMenus);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && (changes.stackPosts || changes.stackCategories)) rebuildMenus();
 });
 chrome.commands.onCommand.addListener((command, tab) => { if (MENU_ITEMS[command]) quickSave(command, tab).catch(() => {}); });
 // The menu also says what was right-clicked, so a post in a feed can be saved
 // without opening it.
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (MENU_ITEMS[info.menuItemId]) quickSave(info.menuItemId, tab, 'menu', { srcUrl: info.srcUrl || '', linkUrl: info.linkUrl || '' }).catch(() => {});
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const hint = { srcUrl: info.srcUrl || '', linkUrl: info.linkUrl || '' };
+  const id = String(info.menuItemId);
+  if (MENU_ITEMS[id]) return quickSave(id, tab, 'menu', hint).catch(() => {});
+  if (!id.startsWith(CATEGORY_ITEM)) return;
+  const { stackCategories = [] } = await chrome.storage.local.get('stackCategories').catch(() => ({}));
+  const category = id === `${CATEGORY_ITEM}none` ? '' : stackCategories[Number(id.slice(CATEGORY_ITEM.length))] || '';
+  quickSave('save-to-eagle', tab, 'menu', hint, category).catch(() => {});
 });
 
 const busyTabs = new Set();
@@ -97,7 +119,7 @@ const busyTabs = new Set();
 // a second press instead (within 15 s, same tab and page) — easy to press
 // twice by accident, and a popup click never asks, for deliberate retries.
 let pendingRepeat = null;
-async function quickSave(command, givenTab, source = 'shortcut', hint = null) {
+async function quickSave(command, givenTab, source = 'shortcut', hint = null, menuCategory = undefined) {
   const first = givenTab?.id >= 0 ? givenTab : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   if (!first?.id) return 'No tab to save from.';
   if (busyTabs.has(first.id)) return 'Already saving in that tab.';
@@ -110,11 +132,13 @@ async function quickSave(command, givenTab, source = 'shortcut', hint = null) {
   await showToast(tab.id, `Saving to ${where}…`, 'busy');
   let result;
   try {
-    const { stackPosts = false } = await chrome.storage.local.get('stackPosts').catch(() => ({}));
+    const { stackPosts = false, stackCategories = [], stackCategory = '' } = await chrome.storage.local.get(['stackPosts', 'stackCategories', 'stackCategory']).catch(() => ({}));
+    // A category picked in the menu, else the one selected in the popup.
+    const category = menuCategory !== undefined ? menuCategory : Array.isArray(stackCategories) && stackCategories.includes(stackCategory) ? stackCategory : '';
     const repeat = pendingRepeat && pendingRepeat.tabId === tab.id && pendingRepeat.url === tab.url
       && pendingRepeat.destination === destination && Date.now() < pendingRepeat.until;
     pendingRepeat = null;
-    result = await archiveActiveTab(destination, !isSupported(tab.url || ''), stackPosts === true, tab, !repeat, hint);
+    result = await archiveActiveTab(destination, !isSupported(tab.url || ''), stackPosts === true || menuCategory !== undefined, tab, !repeat, hint, category);
     if (result.duplicate) {
       pendingRepeat = { tabId: tab.id, url: tab.url, destination, until: Date.now() + 15_000 };
       const again = source === 'menu' ? 'Choose it again' : `Press ${await shortcutOf(command) || 'the shortcut'} again`;
@@ -194,7 +218,7 @@ async function writeSaved(key, destination) {
 function quickSummary(destination, result) {
   if (!result?.ok) return result?.error || 'Nothing was saved.';
   const lines = [destination === 'eagle'
-    ? `Saved to Eagle: ${result.mediaCount} media.`
+    ? `Saved to Eagle${result.category ? ` (${result.category})` : ''}: ${result.mediaCount} media.`
     : `Saved to Downloads: ${result.mediaCount + (result.pending || 0)} media + note.`];
   if (result.failed) lines.push(`${result.failed} failed. Links may have expired: reload the page and retry.`);
   if (result.renamed) lines.push('Another extension renamed the files; open the popup for details.');
@@ -280,7 +304,7 @@ async function loadThreadsPost(url, opener) {
   }
 }
 
-async function archiveActiveTab(destination = 'downloads', universal = false, stack = false, givenTab = null, checkDuplicate = false, hint = null) {
+async function archiveActiveTab(destination = 'downloads', universal = false, stack = false, givenTab = null, checkDuplicate = false, hint = null, category = '') {
   const tab = givenTab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   if (!tab?.id || !tab.url) throw new Error('Could not find active tab.');
   if (!universal && !isSupported(tab.url)) return { ok: false, error: 'Open a post on a supported site — or enable I feel lucky.' };
@@ -321,7 +345,7 @@ async function archiveActiveTab(destination = 'downloads', universal = false, st
     if (at) return { ok: false, duplicate: true, savedAt: at };
   }
   if (destination === 'eagle') {
-    const result = { ...(await saveToEagle(post, uniqueMedia, stack)), note: post.note || '' };
+    const result = { ...(await saveToEagle(post, uniqueMedia, stack, category)), note: post.note || '' };
     if (result.ok && !post.incomplete) await rememberSaved(key, destination);
     return result;
   }
@@ -402,16 +426,41 @@ function waitForDownload(id, timeout = 3_000) {
 // tile per post; the cover's folder holds the whole post.
 const STACKS_FOLDER = 'Social Stacks';
 const COVER_TAG = 'Main Cover';
-async function stackFolderId(post) {
+// The folder a stacked post goes into: its own folder under Social Stacks (or
+// under the category), or, for a single file with a category, the category
+// folder itself. A single file without a category stays where it was (tag only).
+// One at a time: two saves into a new category would otherwise both create it.
+let folderQueue = Promise.resolve();
+function stackFolderId(...args) {
+  const next = folderQueue.then(() => makeStackFolder(...args));
+  folderQueue = next.catch(() => {});
+  return next;
+}
+async function makeStackFolder(post, category = '', ownFolder = true) {
   const findParent = async () => ((await eagleRequest('/api/folder/list', { method: 'GET' })).data || []).find(folder => folder.name === STACKS_FOLDER);
+  const createFolder = async (folderName, parentId) => (await eagleRequest('/api/folder/create', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ folderName, ...(parentId ? { parent: parentId } : {}) }) })).data;
   let parent = await findParent();
   if (!parent) {
-    const created = (await eagleRequest('/api/folder/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folderName: STACKS_FOLDER }) })).data;
+    const created = await createFolder(STACKS_FOLDER);
     // On the very first stack, read the id back if the answer lacks it;
     // otherwise that post's folder would land outside Social Stacks.
     parent = created?.id ? created : await findParent();
   }
   if (!parent?.id) throw new Error('Eagle did not create the Social Stacks folder. Try again.');
+  // A category is a folder inside Social Stacks, found by name (so a folder
+  // the user made or kept in Eagle is reused) or created on first use.
+  if (category) {
+    const findCategory = folders => (folders || []).find(folder => folder.name === category);
+    let home = findCategory(parent.children);
+    if (!home) {
+      const created = await createFolder(category, parent.id);
+      home = created?.id ? created : findCategory((await findParent())?.children);
+    }
+    if (!home?.id) throw new Error(`Eagle did not create the category folder "${category}". Try again.`);
+    parent = home;
+  }
+  if (!ownFolder) return parent.id;
   const name = (post.headline && safeTitle(post.headline))
     || safeTitle(`${PLATFORM_NAMES[post.platform] || 'Web'} ${post.author || ''} ${localStamp()}`);
   const child = await eagleRequest('/api/folder/create', {
@@ -421,11 +470,11 @@ async function stackFolderId(post) {
   return child.data?.id;
 }
 
-async function saveToEagle(post, media, stack = false) {
+async function saveToEagle(post, media, stack = false, category = '') {
   const appInfo = await eagleRequest('/api/v2/app/info', { method: 'GET' });
   if (appInfo.status !== 'success') throw new Error('Eagle did not respond. Open Eagle with an active library.');
   const tags = ['social-media', post.platform, ...(post.author ? [safeName(post.author)] : [])];
-  const folderId = stack && media.length > 1 ? await stackFolderId(post) : '';
+  const folderId = !stack ? '' : media.length > 1 ? await stackFolderId(post, category) : category ? await stackFolderId(post, category, false) : '';
   const annotation = [post.text, post.sourceUrl && `Source: ${post.sourceUrl}`, `Original post: ${post.url}`].filter(Boolean).join('\n\n').slice(0, 15000);
   // Eagle's Web API V2 handles app/library state, while importing a remote
   // asset remains on the compatible local V1 endpoint.
@@ -448,7 +497,7 @@ async function saveToEagle(post, media, stack = false) {
   })));
   const failed = results.filter(result => result.status === 'rejected').length;
   if (failed === media.length) throw new Error('Eagle failed to import media. Try Downloads or update Eagle to 4.0 Build 21+.');
-  return { ok: true, mediaCount: media.length - failed };
+  return { ok: true, mediaCount: media.length - failed, category: folderId && category ? category : '' };
 }
 
 // X streams video to the page as blob: data. Its public embed service, which

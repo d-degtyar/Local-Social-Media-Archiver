@@ -16,11 +16,67 @@ syncStack();
 stack.addEventListener('change', () => {
   prefs.set('stackPosts', stack.checked ? '1' : '0');
   syncStack();
+  categoryRow.hidden = !stack.checked;
   // The first time stacks are turned on, show the guide: they need a smart
   // folder in Eagle that only the user can create.
   const seen = prefs.get('stackGuideSeen') === '1';
   prefs.set('stackGuideSeen', '1');
   if (stack.checked && !seen) chrome.tabs.create({ url: chrome.runtime.getURL('stacks.html') });
+});
+
+// Stack categories: folders inside Social Stacks that the user names, so posts
+// are grouped (Social Stacks › Branding › post) instead of piling up. The list
+// lives in extension storage, shared with the shortcut and right-click menu;
+// Eagle gets the folder on the first save into it.
+const categoryRow = document.querySelector('#category-row');
+const categorySelect = document.querySelector('#stack-category');
+const removeCategory = document.querySelector('#remove-category');
+const newCategory = document.querySelector('#new-category');
+const categoryName = document.querySelector('#category-name');
+let categories = [];
+const NEW_CATEGORY = '\u0000new';
+function renderCategories(selected) {
+  categorySelect.replaceChildren(new Option('No category', ''), ...categories.map(name => new Option(name, name)), new Option('+ New category…', NEW_CATEGORY));
+  categorySelect.value = categories.includes(selected) ? selected : '';
+  removeCategory.hidden = !categorySelect.value;
+}
+async function saveCategories(selected) {
+  await chrome.storage.local.set({ stackCategories: categories, stackCategory: selected }).catch(() => {});
+  renderCategories(selected);
+}
+(async () => {
+  const stored = await chrome.storage.local.get(['stackCategories', 'stackCategory']).catch(() => ({}));
+  categories = Array.isArray(stored.stackCategories) ? stored.stackCategories.filter(name => typeof name === 'string' && name) : [];
+  renderCategories(stored.stackCategory || '');
+  categoryRow.hidden = !stack.checked;
+})();
+let previousCategory = '';
+categorySelect.addEventListener('focus', () => { previousCategory = categorySelect.value; });
+categorySelect.addEventListener('change', () => {
+  if (categorySelect.value === NEW_CATEGORY) {
+    categorySelect.value = previousCategory;
+    newCategory.hidden = false;
+    categoryName.focus();
+    return;
+  }
+  previousCategory = categorySelect.value;
+  saveCategories(categorySelect.value);
+});
+newCategory.addEventListener('submit', event => {
+  event.preventDefault();
+  // A folder name every system accepts, short enough for the menu.
+  const name = categoryName.value.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!name) return;
+  const existing = categories.find(item => item.toLowerCase() === name.toLowerCase());
+  if (!existing) categories.push(name);
+  categoryName.value = '';
+  newCategory.hidden = true;
+  saveCategories(existing || name);
+});
+document.querySelector('#cancel-category').addEventListener('click', () => { categoryName.value = ''; newCategory.hidden = true; });
+removeCategory.addEventListener('click', () => {
+  categories = categories.filter(name => name !== categorySelect.value);
+  saveCategories('');
 });
 
 // Help mode: the ? button shows a caption under each control, the supported
@@ -41,6 +97,11 @@ helpButton.addEventListener('click', () => {
 // What's new: the background marks the toolbar icon NEW after an update;
 // the popup shows this version's highlights until dismissed.
 const WHATS_NEW = {
+  '0.2.8': [
+    'Stack categories: group stacked posts in folders inside Social Stacks (Branding, Motion…).',
+    'Pick the category under Stack posts, or from the right-click menu.',
+    'A single image saved with a category goes straight into that folder.'
+  ],
   '0.2.7': [
     'Save without opening the popup: Alt+Shift+S to Eagle, Alt+Shift+D to Downloads.',
     'Or right-click a post. In the Threads or Pinterest feed, right-click its photo or video to save it without opening it.',
@@ -119,11 +180,12 @@ for (const button of document.querySelectorAll('button.save')) button.addEventLi
     if (lucky.checked) await requestCurrentSitePermission();
     else await requestVideoPermission();
     const tabId = await testMode ? (await targetTab())?.id : undefined;
-    const result = await chrome.runtime.sendMessage({ type: 'ARCHIVE_ACTIVE_TAB', destination, universal: lucky.checked, stack: stack.checked, tabId });
+    const category = stack.checked && categories.includes(categorySelect.value) ? categorySelect.value : '';
+    const result = await chrome.runtime.sendMessage({ type: 'ARCHIVE_ACTIVE_TAB', destination, universal: lucky.checked, stack: stack.checked, category, tabId });
     if (!result) throw new Error('No answer from the extension. Reload the page and try again.');
     status.value = result.ok
       ? destination === 'eagle'
-        ? `Added to Eagle: ${result.mediaCount} media.${result.note ? `\n${result.note}` : ''}`
+        ? `Added to Eagle${result.category ? ` (${result.category})` : ''}: ${result.mediaCount} media.${result.note ? `\n${result.note}` : ''}`
         : downloadSummary(result)
       : result.error;
   } catch (error) {
