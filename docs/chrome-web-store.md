@@ -42,7 +42,7 @@ Save images and videos from the post you're viewing to Eagle or your Downloads f
 >
 > Faster: press Alt+Shift+S to save the open post to Eagle (Alt+Shift+D for Downloads), or right-click a post. In a Threads or Pinterest feed, right-click a post's photo or video to save it without opening it. You can change the keys in Chrome's shortcut settings.
 >
-> Stacks for Eagle (optional): every post gets its own folder and a cover, so a smart folder shows one tile per post instead of loose slides. A short guide opens the first time you turn it on.
+> Stacks for Eagle (optional): every post gets its own folder and a cover, so a smart folder shows one tile per post instead of loose slides. Categories keep it tidy: Social Stacks › Branding, Motion… A short guide opens the first time you turn it on.
 >
 > Private by design. No account, no server, no analytics. The extension works with your existing browser session and talks to Eagle only through its local API on your computer.
 >
