@@ -28,9 +28,20 @@
         <label><input id="stack-posts" type="checkbox"> Stack posts</label>
         <label><input id="i-feel-lucky" type="checkbox"> I feel lucky</label>
       </div>
+      <div id="category-row" class="category" hidden>
+        <label for="stack-category">Category</label>
+        <select id="stack-category"></select>
+        <button id="remove-category" class="icon small" type="button" title="Remove this category from the list (its folder in Eagle stays)" aria-label="Remove category" hidden>×</button>
+      </div>
+      <form id="new-category" class="category-new" hidden>
+        <input id="category-name" maxlength="60" placeholder="New category, e.g. Branding" autocomplete="off" required>
+        <button type="submit">Add</button>
+        <button id="cancel-category" class="secondary" type="button">Cancel</button>
+      </form>
       <p class="caption">
         <strong>Stack posts</strong>: one tile per post in Eagle, carousels in their own folder.
         <a href="stacks.html" target="_blank">How stacks work</a><br>
+        <strong>Category</strong>: stacked posts go into Social Stacks › that folder, so Social Stacks stays tidy.<br>
         <strong>I feel lucky</strong>: try a site that is not supported; asks permission for that site.
       </p>
 
