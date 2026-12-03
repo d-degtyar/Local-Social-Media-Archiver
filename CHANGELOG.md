@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.8 — Unreleased
+## 0.2.8 — In Chrome Web Store review
 
 - Stack categories: name folders inside Social Stacks (Branding, Motion…) and pick one under Stack posts in the popup; each stacked post then goes into Social Stacks › category › post instead of piling up in Social Stacks, and a single image goes straight into the category folder. The folder is found by name or created on the first save into it, so a category folder kept or made in Eagle is reused. Removing a category from the list leaves its Eagle folder alone.
 - With stacks on and categories set up, the right-click menu's "Save post to Eagle" lists them; the shortcut uses the category selected in the popup. Toasts and the popup name the category a post went into.
