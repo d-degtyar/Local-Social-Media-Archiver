@@ -100,7 +100,8 @@ const WHATS_NEW = {
   '0.2.8': [
     'Stack categories: group stacked posts in folders inside Social Stacks (Branding, Motion…).',
     'Pick the category under Stack posts, or from the right-click menu.',
-    'A single image saved with a category goes straight into that folder.'
+    'A single image saved with a category goes straight into that folder.',
+    'Threads: quoted videos and photos save as the media itself, not just a cover.'
   ],
   '0.2.7': [
     'Save without opening the popup: Alt+Shift+S to Eagle, Alt+Shift+D to Downloads.',

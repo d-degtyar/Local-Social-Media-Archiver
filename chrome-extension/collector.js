@@ -49,19 +49,22 @@
     // post JSON (the Instagram media format) is the only source of the MP4.
     const threadsData = platform === 'threads' ? await threadsPostData(threadsCode) : null;
     const threadsPost = threadsData?.post || null;
-    let threadsMedia = threadsPost ? mediaFromInstagramNode(threadsPost) : [];
+    // A post can carry its media as an attachment: a quote of someone else's
+    // video or photos (Threads gives the post itself only a cover then).
+    const threadsSource = threadsPost ? threadsMediaSource(threadsPost) : null;
+    let threadsMedia = threadsSource ? mediaFromInstagramNode(threadsSource) : [];
     let threadsNote = '';
     let incomplete = false;
     // The data may still describe a video by its cover only (a single video
     // post or one slide of a carousel). Take the file from the post's player
     // or from what the page downloaded while the post was open.
     if (threadsPost) {
-      const missing = missingVideos(threadsPost);
+      const missing = missingVideos(threadsSource);
       const playerOnly = !missing.length && !threadsMedia.some(item => item.kind === 'video') && root?.querySelector('video');
       if (missing.length || playerOnly) {
-        const video = threadsVideoFromPage(root, threadsPost);
+        const video = threadsVideoFromPage(root, threadsSource);
         threadsData.steps.push(`player/cache: ${video ? 'found' : 'nothing'}`);
-        const slot = missing.length ? postNodes(threadsPost).indexOf(missing[0]) : -1;
+        const slot = missing.length ? postNodes(threadsSource).indexOf(missing[0]) : -1;
         if (video && threadsMedia.length <= 1) threadsMedia = [video];
         else if (video && slot >= 0) threadsMedia[slot] = video;
         else if (video) threadsMedia.push(video);
@@ -108,7 +111,9 @@
         ? instagramAuthor(instagramPost || threadsPost)
         : linkedInEmbed?.author || redditPost?.author || authorFrom(root, platform),
       text: platform === 'instagram' || threadsPost
-        ? instagramCaption(instagramPost || threadsPost)
+        ? [instagramCaption(instagramPost || threadsPost),
+          threadsSource && threadsSource !== threadsPost ? `Quoted from @${instagramAuthor(threadsSource) || 'unknown'}${instagramCaption(threadsSource) ? `: ${instagramCaption(threadsSource)}` : ''}` : ''
+        ].filter(Boolean).join('\n\n').slice(0, 12000)
         : (linkedInEmbed?.text || redditPost?.text || root?.innerText || document.body.innerText).trim().slice(0, 12000),
       media: merged,
       // blob: and MediaSource streams cannot be downloaded by URL. Report them
@@ -390,15 +395,28 @@
     if (!code) return { post: null, steps: ['no post code in the address'] };
     let post = postFromPageJson(code);
     steps.push(`page data: ${describeThreadsPost(post)}`);
-    if (post && !looksDownscaled(post) && !missingVideos(post).length) return { post, steps };
+    if (post && !looksDownscaled(post) && !missingVideos(threadsMediaSource(post)).length) return { post, steps };
     const user = (location.pathname.match(/^\/(@[^/]+)\//) || [])[1] || (post ? `@${instagramAuthor(post)}` : '');
     try {
       const answer = await chrome.runtime.sendMessage({ type: 'THREADS_LOAD_POST', url: `${location.origin}${user ? `/${user}/post/${code}` : `/t/${code}`}` });
       const found = answer?.post || null;
       steps.push(`post page: ${answer?.error || describeThreadsPost(found)}`);
-      if (found && (!post || postNodes(found).length >= postNodes(post).length && missingVideos(found).length <= missingVideos(post).length)) post = found;
+      const media = item => threadsMediaSource(item);
+      if (found && (!post || postNodes(media(found)).length >= postNodes(media(post)).length && missingVideos(media(found)).length <= missingVideos(media(post)).length)) post = found;
     } catch (error) { steps.push(`post page: ${error.message}`); }
     return { post, steps };
+  }
+  // Where a Threads post's media is: the post itself, or what it quotes. A
+  // post with a media attachment (media type 19) shows the quoted post's
+  // video or photos; a plain quote with nothing of its own shows the quoted
+  // post's media too.
+  function threadsMediaSource(post) {
+    const share = post?.text_post_app_info?.share_info || {};
+    const hasMedia = node => Boolean(node && (node.video_versions?.length || node.carousel_media?.length || node.image_versions2?.candidates?.length));
+    const attachment = share.quoted_attachment_post;
+    if (hasMedia(attachment) && (Number(post.media_type) === 19 || !hasMedia(post))) return attachment;
+    if (!hasMedia(post) && hasMedia(share.quoted_post)) return share.quoted_post;
+    return post;
   }
   function postNodes(post) {
     return Array.isArray(post?.carousel_media) && post.carousel_media.length ? post.carousel_media : post ? [post] : [];
@@ -408,8 +426,9 @@
     return postNodes(post).filter(node => (Number(node.media_type) === 2 || Number(node.video_duration) > 0 || node.video_dash_manifest)
       && !node.video_versions?.some(item => /^https?:/i.test(item?.url || '')));
   }
-  function describeThreadsPost(post) {
-    if (!post) return 'no post data';
+  function describeThreadsPost(item) {
+    if (!item) return 'no post data';
+    const post = threadsMediaSource(item);
     const nodes = postNodes(post);
     const videos = nodes.filter(node => node.video_versions?.length || Number(node.media_type) === 2 || Number(node.video_duration) > 0);
     return `${nodes.length} item(s), ${videos.length - missingVideos(post).length}/${videos.length} videos with a file`;

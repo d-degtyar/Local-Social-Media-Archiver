@@ -87,6 +87,14 @@ const PROFILE = 'https://www.threads.com/@vlad_girya1';
     return (await Promise.all([1, 2, 3].map(() => chrome.tabs.sendMessage(tab.id, { type: 'COLLECT_POST' })))).map(a => a.media.length).join(',');
   });
   check('collector injected 5×: still answers once per message', answers === '2,2,2', answers);
+  // A post that quotes someone else's video: the media is in the attachment.
+  await openThreads(post, 'https://www.threads.com/@dima.who/post/DgdZYn3iEuY/media');
+  const quoted = await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: 'https://www.threads.com/*' });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['collector.js'] });
+    return chrome.tabs.sendMessage(tab.id, { type: 'COLLECT_POST' });
+  });
+  check('quote with a video attachment: the quoted video, credited in the note', quoted.media.length === 1 && quoted.media[0].kind === 'video' && /Quoted from @\w/.test(quoted.text), `${quoted.media.map(m => m.kind).join(',')} | ${(quoted.text.match(/Quoted from @[^:\n]*/) || [''])[0]}`);
   check('no page errors', !errors.length && !popup.errors.length, [...errors, ...popup.errors].join('; '));
   await context.close();
   finish();

@@ -4,6 +4,7 @@
 
 - Stack categories: name folders inside Social Stacks (Branding, Motion…) and pick one under Stack posts in the popup; each stacked post then goes into Social Stacks › category › post instead of piling up in Social Stacks, and a single image goes straight into the category folder. The folder is found by name or created on the first save into it, so a category folder kept or made in Eagle is reused. Removing a category from the list leaves its Eagle folder alone.
 - With stacks on and categories set up, the right-click menu's "Save post to Eagle" lists them; the shortcut uses the category selected in the popup. Toasts and the popup name the category a post went into.
+- Threads: posts that quote someone else's video or photos (media type 19) save the quoted media, not only the cover the post itself carries; the note credits the original ("Quoted from @author"). A quote with nothing of its own saves the quoted post's media the same way.
 - Category folders are created one at a time, so two saves into a new category do not make it twice.
 - Stacks guide: a tip on categories and on a smart folder for one category.
 
