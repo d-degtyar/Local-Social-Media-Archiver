@@ -81,7 +81,9 @@
 - Save to Downloads writes a readable `post.txt` (author, post link, caption, saved date, file list) instead of `post.json`.
 - Outside the extension: support links (Patreon, Telegram) in Eagle Companion, README, and the GitHub Sponsor button.
 
-## Eagle Companion 0.2.3
+## Eagle Companion 0.2.3 — Published in the Eagle Plugin Center
+
+- Listing: https://community-en.eagle.cool/plugin/101fa41d-106b-4539-95e3-8fd39e0d6d0f
 
 - States that saving media requires Chrome and the separately installed extension; the connection test reports only that Eagle's local API is reachable (Plugin Center review feedback).
 
