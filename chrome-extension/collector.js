@@ -44,7 +44,7 @@
     // would collect the feed or an earlier post.
     const domMedia = platform === 'threads' && !root ? [] : collectMedia(root);
     const linkedInEmbed = platform === 'linkedin' ? await collectLinkedInEmbed() : null;
-    const redditPost = platform === 'reddit' ? await collectRedditPost() : null;
+    const redditPost = platform === 'reddit' ? await collectRedditPost() || redditPostFromPage() : null;
     // Threads streams video to its player as blob: data, so the page's own
     // post JSON (the Instagram media format) is the only source of the MP4.
     const threadsData = platform === 'threads' ? await threadsPostData(threadsCode) : null;
@@ -555,6 +555,28 @@
         text: [data.title, data.selftext].filter(Boolean).join('\n\n')
       };
     } catch { return null; }
+  }
+  // When Reddit refuses the JSON (403: some browsers, networks or sessions),
+  // the page still describes the open post on its <shreddit-post> element:
+  // author, title, type and media address. Read those instead of the page's
+  // text, which mixes in "Go to r/…", "Share" and the like.
+  function redditPostFromPage() {
+    const post = document.querySelector('shreddit-post');
+    if (!post) return null;
+    const title = (post.getAttribute('post-title') || '').trim();
+    const body = (post.querySelector('[slot="text-body"]')?.innerText || '').trim();
+    const type = post.getAttribute('post-type') || '';
+    const href = post.getAttribute('content-href') || '';
+    let media = collectMedia(post);
+    // A video post shows its poster as an image too: keep the video only.
+    if (media.some(item => item.kind === 'video')) media = media.filter(item => item.kind === 'video');
+    else if (type === 'image' && /^https:\/\/i\.redd\.it\//i.test(href)) media = [{ url: href, kind: 'image' }];
+    return {
+      media: dedupe(media),
+      title,
+      author: (post.getAttribute('author') || '').trim().slice(0, 80),
+      text: [title, body].filter(Boolean).join('\n\n')
+    };
   }
   function redditMedia(data) {
     const video = data.secure_media?.reddit_video || data.media?.reddit_video || data.preview?.reddit_video_preview;

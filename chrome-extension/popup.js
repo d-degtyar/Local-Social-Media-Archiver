@@ -154,7 +154,7 @@ async function targetTab() {
   if (!await testMode) return (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   const self = (await chrome.tabs.getCurrent())?.id;
   return (await chrome.tabs.query({ currentWindow: true }))
-    .filter(tab => tab.id !== self && !/^(chrome|chrome-extension|about):/.test(tab.url || ''))
+    .filter(tab => tab.id !== self && !/^(chrome|chrome-extension|moz-extension|about):/.test(tab.url || ''))
     .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
 }
 testMode.then(async on => {

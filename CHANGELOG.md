@@ -5,6 +5,8 @@
 - Firefox: the extension builds for Firefox 140+ from the same source (`node scripts/build-extensions.mjs` writes `dist/chrome/` and `dist/firefox/`; the Firefox manifest uses background scripts, a gecko id, and declares no data collection). Releases include `local-social-media-archiver-firefox.zip`.
 - Firefox: saving to Eagle works. Firefox checks a JSON POST to Eagle's local API with a CORS preflight that Eagle does not answer, so every import failed with "Eagle is unreachable"; in Firefox the requests go without the Content-Type header, which Eagle does not need. Chrome is unchanged.
 - Firefox: the .txt note downloads through a Blob URL; download names are set directly (Firefox has no onDeterminingFilename); X/Vimeo and "I feel lucky" permissions are asked at the click itself, as Firefox requires; "Change keys" opens Firefox's shortcut settings. Messages say "your browser" instead of "Chrome".
+- Reddit: when Reddit refuses the post's JSON (403, seen in Firefox), the post is read from the page's own post element (author, title, type, media) instead of the page text: a video post saves only its video, with the right author and the title and body without "Go to r/…" or "Share".
+- Test mode skips Firefox extension pages (moz-extension:) when picking the tab to save from.
 - When Eagle refuses items, the message says what it answered for each kind (all failed) or adds a note listing them (some failed).
 - Repository: LF line endings enforced (.gitattributes); dist/ ignored.
 

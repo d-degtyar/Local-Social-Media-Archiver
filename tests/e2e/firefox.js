@@ -87,6 +87,17 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await openPost(VIDEO); newEagleCalls();
   status = await press('#save-eagle'); calls = newEagleCalls();
   check('video post: the video, not its cover', /Added to Eagle: 1 media/.test(status) && calls.some(c => /\.mp4/.test(c.body.url || '')), `${status}\n      ${describeCalls(calls)}`);
+  // Reddit video post; Reddit may refuse its JSON (403), then the page's own post data is used.
+  const reddit = await popup.evaluate(async url => {
+    const tab = await browser.tabs.create({ url, active: false });
+    await new Promise(r => setTimeout(r, 8000));
+    await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ['collector.js'] });
+    const post = await browser.tabs.sendMessage(tab.id, { type: 'COLLECT_POST' });
+    await browser.tabs.remove(tab.id);
+    return post;
+  }, 'https://www.reddit.com/r/okbuddycinephile/comments/1yjtrgo/what_if_the_dune_movies_are_just_an_excuse_to_get/');
+  if (/Prove your humanity/i.test(reddit.text || reddit.title || '')) console.log('SKIP  Reddit video post: Reddit showed a bot check to this headless browser');
+  else check('Reddit video post: the video only, its author, the title without page text', reddit.media.length === 1 && reddit.media[0].kind === 'video' && reddit.author === 'hilfigerthoma' && !/Share|Go to|Поширити|Перейти/.test(reddit.text), `${reddit.media.map(m => m.kind).join(',')} | ${reddit.author} | ${reddit.text.slice(0, 90)}`);
   check('no errors in the popup', !errors.length, errors.join('; '));
   await browser.close();
   finish();
