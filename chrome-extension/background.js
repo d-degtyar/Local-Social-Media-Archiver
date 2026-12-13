@@ -3,14 +3,19 @@
 // downloads.download, and files land in Downloads as "download (3).jpg".
 // Listening here as well lets this extension restate the name and folder for
 // its own downloads. Every other download gets an empty suggestion: no change.
+// Firefox has no onDeterminingFilename and keeps the name given to download().
+const IS_FIREFOX = typeof browser !== 'undefined' && typeof browser.runtime?.getBrowserInfo === 'function';
+const hasDeterminingFilename = Boolean(chrome.downloads?.onDeterminingFilename);
 const plannedNames = new Map();
-chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
-  const filename = plannedNames.get(item.url) || plannedNames.get(item.finalUrl);
-  if (!filename) { suggest(); return; }
-  plannedNames.delete(item.url);
-  plannedNames.delete(item.finalUrl);
-  suggest({ filename, conflictAction: 'uniquify' });
-});
+if (hasDeterminingFilename) {
+  chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    const filename = plannedNames.get(item.url) || plannedNames.get(item.finalUrl);
+    if (!filename) { suggest(); return; }
+    plannedNames.delete(item.url);
+    plannedNames.delete(item.finalUrl);
+    suggest({ filename, conflictAction: 'uniquify' });
+  });
+}
 const ARCHIVE_FOLDER = 'Local Social Archive';
 async function startDownload(options) {
   try { return await downloadNamed(options, options.filename); }
@@ -22,9 +27,11 @@ async function startDownload(options) {
   }
 }
 function downloadNamed(options, filename) {
-  plannedNames.set(options.url, filename);
-  // Forget the name if the download never reaches filename selection.
-  setTimeout(() => plannedNames.delete(options.url), 60_000);
+  if (hasDeterminingFilename) {
+    plannedNames.set(options.url, filename);
+    // Forget the name if the download never reaches filename selection.
+    setTimeout(() => plannedNames.delete(options.url), 60_000);
+  }
   return chrome.downloads.download({ ...options, filename });
 }
 function asciiPath(path) {
@@ -327,7 +334,7 @@ async function archiveActiveTab(destination = 'downloads', universal = false, st
         : post?.platform === 'youtube'
         ? 'Open a YouTube video or Short to save its cover as a reference.'
         : post?.platform === 'x' && post.streamedVideo
-        ? 'X videos need access to X\'s embed service. Click Save again and choose Allow when Chrome asks.'
+        ? 'X videos need access to X\'s embed service. Click Save again and choose Allow when your browser asks.'
         : post?.platform === 'threads' && !post.streamedVideo
         ? (/\/post\//.test(post.url || '') ? 'Could not find this Threads post on the page. Reload the page (F5) and save again.'
           : 'In the feed, right-click the post\'s photo or video and choose Save post, or open the post first.')
@@ -391,6 +398,7 @@ async function archiveActiveTab(destination = 'downloads', universal = false, st
 // our files land in the Downloads root as "download.txt" or "maxresdefault.jpg";
 // detect it so the popup can say why and what fixes it.
 async function renamedByAnotherExtension(ids) {
+  if (!hasDeterminingFilename) return false;
   try {
     const items = (await Promise.all(ids.filter(Boolean).map(id => chrome.downloads.search({ id })))).flat();
     return items.some(item => item.filename && !item.filename.includes(ARCHIVE_FOLDER));
@@ -496,8 +504,12 @@ async function saveToEagle(post, media, stack = false, category = '') {
       ...(folderId ? { folderId } : {})
     })
   })));
-  const failed = results.filter(result => result.status === 'rejected').length;
-  if (failed === media.length) throw new Error('Eagle failed to import media. Try Downloads or update Eagle to 4.0 Build 21+.');
+  // Say what Eagle answered, so a failure is not a mystery.
+  const failures = results.flatMap((result, index) => result.status === 'rejected'
+    ? [`${media[index].kind || 'media'}: ${result.reason?.message || 'request failed'}`] : []);
+  const failed = failures.length;
+  if (failed === media.length) throw new Error(`Eagle could not import any media (${[...new Set(failures)].join('; ')}). Check that Eagle has an open library, or update Eagle to 4.0 Build 21+.`);
+  if (failed) post.note = [post.note, `${failed} item(s) could not be imported to Eagle: ${[...new Set(failures)].join('; ')}`].filter(Boolean).join('\n');
   return { ok: true, mediaCount: media.length - failed, category: folderId && category ? category : '' };
 }
 
@@ -575,6 +587,14 @@ async function addVimeoVideo(post) {
 }
 
 async function eagleRequest(path, options) {
+  // Firefox checks a JSON POST to Eagle with a CORS preflight (OPTIONS) that
+  // Eagle does not answer, and then blocks it. Without the Content-Type header
+  // it is a simple request; Eagle reads the JSON body either way (as in the
+  // examples of Eagle's API documentation). Chrome keeps the header.
+  if (IS_FIREFOX && options?.headers) {
+    const { 'Content-Type': _contentType, ...headers } = options.headers;
+    options = { ...options, headers };
+  }
   let response;
   try { response = await fetch(`http://localhost:41595${path}`, options); }
   catch { throw new Error('Eagle is unreachable. Open Eagle and its library, then retry.'); }
@@ -648,6 +668,20 @@ function postKind(url) {
 }
 async function downloadText(filename, text) {
   // The BOM keeps Cyrillic and emoji captions readable in older Windows Notepad.
-  const dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent('\uFEFF' + text)}`;
+  const content = '\uFEFF' + text;
+  // Firefox may refuse data: URLs in downloads.download but has Blob URLs;
+  // Chrome's MV3 service worker has no URL.createObjectURL.
+  if (typeof URL?.createObjectURL === 'function') {
+    const blobUrl = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    try {
+      const id = await startDownload({ url: blobUrl, filename, conflictAction: 'uniquify', saveAs: false });
+      waitForDownload(id, 30_000).finally(() => URL.revokeObjectURL(blobUrl));
+      return id;
+    } catch (error) {
+      URL.revokeObjectURL(blobUrl);
+      throw error;
+    }
+  }
+  const dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(content)}`;
   return startDownload({ url: dataUrl, filename, conflictAction: 'uniquify', saveAs: false });
 }

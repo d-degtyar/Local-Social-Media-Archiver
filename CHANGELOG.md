@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.8 — In Chrome Web Store review
+## 0.2.9 — Unreleased
+
+- Firefox: the extension builds for Firefox 140+ from the same source (`node scripts/build-extensions.mjs` writes `dist/chrome/` and `dist/firefox/`; the Firefox manifest uses background scripts, a gecko id, and declares no data collection). Releases include `local-social-media-archiver-firefox.zip`.
+- Firefox: saving to Eagle works. Firefox checks a JSON POST to Eagle's local API with a CORS preflight that Eagle does not answer, so every import failed with "Eagle is unreachable"; in Firefox the requests go without the Content-Type header, which Eagle does not need. Chrome is unchanged.
+- Firefox: the .txt note downloads through a Blob URL; download names are set directly (Firefox has no onDeterminingFilename); X/Vimeo and "I feel lucky" permissions are asked at the click itself, as Firefox requires; "Change keys" opens Firefox's shortcut settings. Messages say "your browser" instead of "Chrome".
+- When Eagle refuses items, the message says what it answered for each kind (all failed) or adds a note listing them (some failed).
+- Repository: LF line endings enforced (.gitattributes); dist/ ignored.
+
+## 0.2.8 — Published on the Chrome Web Store
 
 - Stack categories: name folders inside Social Stacks (Branding, Motion…) and pick one under Stack posts in the popup; each stacked post then goes into Social Stacks › category › post instead of piling up in Social Stacks, and a single image goes straight into the category folder. The folder is found by name or created on the first save into it, so a category folder kept or made in Eagle is reused. Removing a category from the list leaves its Eagle folder alone.
 - With stacks on and categories set up, the right-click menu's "Save post to Eagle" lists them; the shortcut uses the category selected in the popup. Toasts and the popup name the category a post went into.

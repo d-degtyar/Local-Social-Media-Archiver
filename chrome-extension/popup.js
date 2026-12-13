@@ -97,6 +97,10 @@ helpButton.addEventListener('click', () => {
 // What's new: the background marks the toolbar icon NEW after an update;
 // the popup shows this version's highlights until dismissed.
 const WHATS_NEW = {
+  '0.2.9': [
+    'Now for Firefox too.',
+    'Clearer messages when Eagle refuses an item.'
+  ],
   '0.2.8': [
     'Stack categories: group stacked posts in folders inside Social Stacks (Branding, Motion…).',
     'Pick the category under Stack posts, or from the right-click menu.',
@@ -175,11 +179,13 @@ testMode.then(async on => {
 
 for (const button of document.querySelectorAll('button.save')) button.addEventListener('click', async () => {
   const destination = button.id === 'save-eagle' ? 'eagle' : 'downloads';
+  // First, before any await: Firefox only grants a permission asked for as
+  // the direct result of the click.
+  const permission = requestPermissionsNow();
   setDisabled(true);
   status.value = 'Collecting media from tab...';
   try {
-    if (lucky.checked) await requestCurrentSitePermission();
-    else await requestVideoPermission();
+    await permission;
     const tabId = await testMode ? (await targetTab())?.id : undefined;
     const category = stack.checked && categories.includes(categorySelect.value) ? categorySelect.value : '';
     const result = await chrome.runtime.sendMessage({ type: 'ARCHIVE_ACTIVE_TAB', destination, universal: lucky.checked, stack: stack.checked, category, tabId });
@@ -198,37 +204,55 @@ for (const button of document.querySelectorAll('button.save')) button.addEventLi
 
 function downloadSummary({ mediaCount, pending, failed, renamed, note }) {
   const lines = [pending ? `Saving ${mediaCount + pending} media to Downloads.` : `Downloaded: ${mediaCount} media + note to Downloads/Local Social Archive.`];
-  if (pending) lines.push(`${pending} still downloading in Chrome — no need to wait.`);
+  if (pending) lines.push(`${pending} still downloading in your browser — no need to wait.`);
   if (failed) lines.push(`${failed} failed. Links may have expired: reload the page and retry.`);
   if (note) lines.push(note);
-  if (renamed) lines.push('Another extension renamed these files, so they are in the Downloads root under default names. Turn off download-manager extensions, or remove and reinstall this one so Chrome lets it name its files.');
+  if (renamed) lines.push('Another extension renamed these files, so they are in the Downloads root under default names. Turn off download-manager extensions, or remove and reinstall this one so your browser lets it name its files.');
   return lines.join('\n');
 }
 
 function setDisabled(disabled) { document.querySelectorAll('button.save').forEach(button => { button.disabled = disabled; }); }
 
-// Videos on X and Vimeo need another host (X's embed service, the Vimeo player); ask once, on the first save there.
-// Declining still saves the post's photos.
-async function requestVideoPermission() {
-  const tab = await targetTab();
-  let host = '';
-  try { host = new URL(tab?.url || '').hostname; } catch { return; }
-  // Vimeo videos need the player's config, on another host; ask the same way.
-  const origins = ['x.com', 'twitter.com', 'mobile.x.com', 'mobile.twitter.com'].includes(host) ? ['https://cdn.syndication.twimg.com/*']
-    : ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'].includes(host) ? ['https://player.vimeo.com/*'] : null;
-  if (!origins) return;
-  if (!await chrome.permissions.contains({ origins })) await chrome.permissions.request({ origins });
+// Videos on X and Vimeo need another host (X's embed service, the Vimeo
+// player): asked once, on the first save there; declining still saves the
+// photos. "I feel lucky" asks for the open site. The tab and what is already
+// granted are read when the popup opens, so the click can ask at once.
+function videoOrigins(host) {
+  if (['x.com', 'twitter.com', 'mobile.x.com', 'mobile.twitter.com'].includes(host)) return ['https://cdn.syndication.twimg.com/*'];
+  if (['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'].includes(host)) return ['https://player.vimeo.com/*'];
+  return null;
 }
-
-async function requestCurrentSitePermission() {
-  const tab = await targetTab();
-  if (!tab?.url) throw new Error('Could not find active tab.');
-  let origin;
-  try { origin = new URL(tab.url).origin; }
-  catch { throw new Error('This page cannot be accessed by Chrome extensions.'); }
-  if (!/^https?:\/\//.test(origin)) throw new Error('This page cannot be accessed by Chrome extensions.');
-  const granted = await chrome.permissions.request({ origins: [`${origin}/*`] });
-  if (!granted) throw new Error('Permission for this site was not granted.');
+let tabSnapshot = null;
+const tabReady = (async () => {
+  const info = { origin: '', host: '', granted: new Set() };
+  try {
+    const address = new URL((await targetTab())?.url || '');
+    if (/^https?:$/.test(address.protocol)) { info.origin = address.origin; info.host = address.hostname; }
+  } catch { /* no readable tab */ }
+  for (const origin of [...(videoOrigins(info.host) || []), info.origin && `${info.origin}/*`].filter(Boolean)) {
+    if (await chrome.permissions.contains({ origins: [origin] }).catch(() => false)) info.granted.add(origin);
+  }
+  tabSnapshot = info;
+  return info;
+})();
+function requestPermissionsNow() {
+  // Clicked before the popup finished reading the tab (rare): ask afterwards.
+  if (!tabSnapshot) return tabReady.then(requestPermissionsNow);
+  const info = tabSnapshot;
+  if (lucky.checked) {
+    if (!info.origin) return Promise.reject(new Error('This page cannot be accessed by browser extensions.'));
+    const pattern = `${info.origin}/*`;
+    if (info.granted.has(pattern)) return Promise.resolve();
+    return chrome.permissions.request({ origins: [pattern] }).then(granted => {
+      if (!granted) throw new Error('Permission for this site was not granted.');
+      info.granted.add(pattern);
+    });
+  }
+  const origins = videoOrigins(info.host);
+  if (!origins || origins.every(origin => info.granted.has(origin))) return Promise.resolve();
+  return chrome.permissions.request({ origins })
+    .then(granted => { if (granted) origins.forEach(origin => info.granted.add(origin)); })
+    .catch(() => { /* photos still save */ });
 }
 
 // Show the keys actually set (the user may have changed or removed them).
@@ -240,5 +264,7 @@ chrome.commands?.getAll?.().then(commands => {
 }).catch(() => {});
 document.querySelector('#change-keys').addEventListener('click', event => {
   event.preventDefault();
-  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+  // Firefox has its own shortcut settings (about:addons); Chrome a page.
+  if (typeof browser !== 'undefined' && browser.commands?.openShortcutSettings) browser.commands.openShortcutSettings();
+  else chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
 });
