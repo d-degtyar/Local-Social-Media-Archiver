@@ -1,0 +1,5 @@
+# Keep Unix line endings in the repository whatever editor or OS is used.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary

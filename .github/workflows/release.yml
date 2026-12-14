@@ -13,8 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Chrome and Firefox packages
+        run: node scripts/build-extensions.mjs
       - name: Package Chrome extension
-        run: cd chrome-extension && zip -r ../local-social-media-archiver-chrome.zip .
+        run: cd dist/chrome && zip -r ../../local-social-media-archiver-chrome.zip .
+      - name: Package Firefox extension
+        run: cd dist/firefox && zip -r ../../local-social-media-archiver-firefox.zip .
       - name: Package Eagle Companion
         run: cd eagle-companion && zip -r ../local-social-media-archiver-eagle-companion.zip .
       - name: Create GitHub release
@@ -22,4 +29,5 @@ jobs:
         with:
           files: |
             local-social-media-archiver-chrome.zip
+            local-social-media-archiver-firefox.zip
             local-social-media-archiver-eagle-companion.zip

@@ -1,7 +1,6 @@
 // Shared helpers for the end-to-end tests: a Chromium with the unpacked
 // extension, the popup's test mode (popup.html?test) to drive saves, and the
 // log of the Eagle stand-in (eagle_mock.py).
-const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -21,7 +20,7 @@ function finish() { console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
 let mark = 0;
 function newEagleCalls() {
   const all = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
-  const fresh = all.slice(mark); mark = all.length; return fresh;
+  const fresh = all.slice(mark).filter(call => call.method !== 'OPTIONS'); mark = all.length; return fresh;
 }
 const describeCalls = calls => calls.map(c => c.path.includes('folder/create')
   ? `create "${c.body.folderName}" parent=${c.body.parent || '—'}`
@@ -30,6 +29,7 @@ const describeCalls = calls => calls.map(c => c.path.includes('folder/create')
 async function launch(name) {
   const profile = path.join(OUT, `profile-${name}`);
   fs.rmSync(profile, { recursive: true, force: true });
+  const { chromium } = require('playwright');   // only the Chrome tests need it
   const context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium', headless: true, acceptDownloads: true, downloadsPath: path.join(OUT, `downloads-${name}`),
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en-US'], viewport: { width: 1200, height: 850 }

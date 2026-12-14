@@ -3,6 +3,9 @@
 Answers the calls the extension makes (app info, folder list/create, add from
 URL) and appends every POST to the log file given as the first argument.
 Folders nest: a folder created with a parent appears in that parent's children.
+Like Eagle, it has no CORS preflight (OPTIONS) handler: a browser that sends
+one before a POST gets a 404 without CORS headers and blocks the request,
+which is how Firefox failed with Content-Type: application/json.
 """
 import itertools
 import json
@@ -38,9 +41,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
-        self.send_response(204)
-        for name, value in (('Origin', '*'), ('Headers', '*'), ('Methods', '*')):
-            self.send_header('Access-Control-Allow-' + name, value)
+        log.write(json.dumps({'path': self.path, 'method': 'OPTIONS', 'body': {}}) + '\n')
+        log.flush()
+        self.send_response(404)
+        self.send_header('Content-Length', '0')
         self.end_headers()
 
     def do_GET(self):
@@ -52,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or b'{}')
-        log.write(json.dumps({'path': self.path, 'body': body}) + '\n')
+        log.write(json.dumps({'path': self.path, 'method': 'POST', 'contentType': self.headers.get('Content-Type'), 'body': body}) + '\n')
         log.flush()
         if self.path.startswith('/api/folder/create'):
             folder = {'id': 'F%d' % next(ids), 'name': body.get('folderName'), 'children': []}

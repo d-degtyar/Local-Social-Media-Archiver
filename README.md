@@ -45,6 +45,15 @@ Save visual references from the web directly to [Eagle](https://eagle.cool/) or 
 
 For Instagram Reels and LinkedIn video, play the video for a few seconds before saving so the browser has loaded the media stream.
 
+### Firefox
+
+The same extension runs in Firefox 140 or later. Until it is listed on Firefox Add-ons, install it for testing:
+
+1. Download `local-social-media-archiver-firefox.zip` from [Releases](../../releases) (or run `node scripts/build-extensions.mjs` and use `dist/firefox/`).
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on…**; pick the `.zip` (or `manifest.json` in the unpacked folder).
+
+A temporary add-on is removed when Firefox closes; a permanent install needs the Mozilla-signed build from Firefox Add-ons. Submission notes: [`docs/firefox-addon-listing.md`](docs/firefox-addon-listing.md). Keyboard shortcuts are changed in Firefox under `about:addons` › gear menu › *Manage Extension Shortcuts*.
+
 ### Eagle Companion plugin
 
 The companion is an onboarding and connection-check plugin. It does not receive or proxy browser data.
@@ -68,14 +77,15 @@ A separate Eagle plugin for your own Telegram channels: open a Telegram Desktop 
 ## Project structure
 
 ```text
-chrome-extension/       Chrome Manifest V3 extension
+chrome-extension/       Manifest V3 extension source, shared by Chrome and Firefox
+scripts/                build-extensions.mjs: dist/chrome/ and dist/firefox/ (Firefox manifest)
 eagle-companion/        Eagle Plugin Marketplace companion/onboarding plugin
 docs/                 README images, brand icon sources, store assets
 ```
 
 ## Development
 
-Load `chrome-extension/` as an unpacked extension while developing. The Eagle companion can be installed from `eagle-companion/` in Eagle's developer plugin flow.
+Load `chrome-extension/` as an unpacked extension in Chrome while developing. For Firefox, run `node scripts/build-extensions.mjs` and load `dist/firefox/manifest.json` in `about:debugging`. The Eagle companion can be installed from `eagle-companion/` in Eagle's developer plugin flow.
 
 The Eagle companion reads its install links from [`eagle-companion/js/config.js`](eagle-companion/js/config.js). While the extension ships through GitHub Releases, the companion shows a guided **Load unpacked** setup with a direct `.zip` download. Set `chromeWebStoreUrl` once a Chrome Web Store listing exists and the companion switches to a single install button.
 
