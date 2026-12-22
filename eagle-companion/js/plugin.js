@@ -35,7 +35,9 @@ async function copyText(text) {
 async function testConnection() {
   setStatus('Checking local connection…', 'pending');
   try {
-    const response = await fetch('http://localhost:41595/api/v2/app/info');
+    // Newer Eagle builds answer /api/v2/app/info, older ones /api/application/info.
+    let response = await fetch('http://localhost:41595/api/v2/app/info');
+    if (response.status === 404) response = await fetch('http://localhost:41595/api/application/info');
     const payload = await response.json();
     if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Eagle API returned an error.');
     const version = payload.data?.version ? ` (Eagle ${payload.data.version})` : '';

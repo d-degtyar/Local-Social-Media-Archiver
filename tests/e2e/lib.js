@@ -20,7 +20,7 @@ function finish() { console.log(failures ? `${failures} FAILED` : 'ALL PASSED');
 let mark = 0;
 function newEagleCalls() {
   const all = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
-  const fresh = all.slice(mark).filter(call => call.method !== 'OPTIONS'); mark = all.length; return fresh;
+  const fresh = all.slice(mark).filter(call => call.method !== 'OPTIONS' && call.method !== 'GET'); mark = all.length; return fresh;
 }
 const describeCalls = calls => calls.map(c => c.path.includes('folder/create')
   ? `create "${c.body.folderName}" parent=${c.body.parent || '—'}`
