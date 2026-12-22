@@ -480,7 +480,7 @@ async function makeStackFolder(post, category = '', ownFolder = true) {
 }
 
 async function saveToEagle(post, media, stack = false, category = '') {
-  const appInfo = await eagleRequest('/api/v2/app/info', { method: 'GET' });
+  const appInfo = await eagleAppInfo();
   if (appInfo.status !== 'success') throw new Error('Eagle did not respond. Open Eagle with an active library.');
   const tags = ['social-media', post.platform, ...(post.author ? [safeName(post.author)] : [])];
   const folderId = !stack ? '' : media.length > 1 ? await stackFolderId(post, category) : category ? await stackFolderId(post, category, false) : '';
@@ -586,6 +586,16 @@ async function addVimeoVideo(post) {
   } catch (error) { post.note = `Video not saved: ${error.message}`; }
 }
 
+// Eagle's newer builds answer /api/v2/app/info; older Eagle 4 builds (and
+// Eagle 3) know only /api/application/info and answer the other with 404,
+// which stopped every save there with "Eagle returned HTTP 404".
+async function eagleAppInfo() {
+  try { return await eagleRequest('/api/v2/app/info', { method: 'GET' }); }
+  catch (error) {
+    if (!/HTTP 404/.test(error.message)) throw error;
+    return eagleRequest('/api/application/info', { method: 'GET' });
+  }
+}
 async function eagleRequest(path, options) {
   // Firefox checks a JSON POST to Eagle with a CORS preflight (OPTIONS) that
   // Eagle does not answer, and then blocks it. Without the Content-Type header

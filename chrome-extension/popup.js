@@ -97,6 +97,9 @@ helpButton.addEventListener('click', () => {
 // What's new: the background marks the toolbar icon NEW after an update;
 // the popup shows this version's highlights until dismissed.
 const WHATS_NEW = {
+  '0.2.10': [
+    'Saving to Eagle works with older Eagle 4 builds too (no more "Eagle returned HTTP 404").'
+  ],
   '0.2.9': [
     'Now for Firefox too.',
     'Clearer messages when Eagle refuses an item.'

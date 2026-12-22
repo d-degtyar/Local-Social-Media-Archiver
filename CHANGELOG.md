@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.2.9 — Unreleased
+## 0.2.10 — Unreleased
+
+- Eagle: older Eagle builds have no /api/v2/app/info and answered it with 404, so every save stopped with "Eagle returned HTTP 404" (reported from Zen, a Firefox-based browser). The extension now falls back to /api/application/info. Tested in Firefox against an Eagle stand-in without the v2 API (tests/e2e: EAGLE_MOCK_OLD=1).
+
+## Eagle Companion 0.2.4 — Unreleased
+
+- The connection test falls back to /api/application/info on Eagle builds without /api/v2/app/info, instead of reporting that Eagle is unreachable.
+
+## 0.2.9
 
 - Firefox: the extension builds for Firefox 140+ from the same source (`node scripts/build-extensions.mjs` writes `dist/chrome/` and `dist/firefox/`; the Firefox manifest uses background scripts, a gecko id, and declares no data collection). Releases include `local-social-media-archiver-firefox.zip`.
 - Firefox: saving to Eagle works. Firefox checks a JSON POST to Eagle's local API with a CORS preflight that Eagle does not answer, so every import failed with "Eagle is unreachable"; in Firefox the requests go without the Content-Type header, which Eagle does not need. Chrome is unchanged.

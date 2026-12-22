@@ -12,6 +12,7 @@ node tests/e2e/categories.js    # stack categories
 FIREFOX=/path/to/firefox node tests/e2e/firefox.js   # the Firefox build (needs: npm i puppeteer-core)
 ```
 
+`EAGLE_MOCK_OLD=1` makes the stand-in an older Eagle without `/api/v2/app/info` (404).
 The Eagle stand-in, like Eagle, does not answer CORS preflight requests, so a
 build that makes the browser send one fails here as it would with Eagle.
 Firefox 140+ from ftp.mozilla.org works headless; automation needs

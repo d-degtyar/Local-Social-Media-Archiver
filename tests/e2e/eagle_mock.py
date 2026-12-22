@@ -9,6 +9,7 @@ which is how Firefox failed with Content-Type: application/json.
 """
 import itertools
 import json
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -50,7 +51,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith('/api/folder/list'):
             return self.send(folders)
-        if self.path.startswith('/api/v2/app/info'):
+        # EAGLE_MOCK_OLD=1: an older Eagle without the v2 API (404 there).
+        if self.path.startswith('/api/v2/app/info') and os.environ.get('EAGLE_MOCK_OLD') == '1':
+            log.write(json.dumps({'path': self.path, 'method': 'GET', 'status': 404, 'body': {}}) + '\n')
+            log.flush()
+            # Eagle's 404 carries the CORS header: the browser reads "HTTP 404".
+            self.send_response(404)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        if self.path.startswith('/api/v2/app/info') or self.path.startswith('/api/application/info'):
             return self.send({'version': '4.0.0'})
         self.send({})
 
