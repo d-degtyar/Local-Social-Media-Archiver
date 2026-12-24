@@ -2,7 +2,7 @@
 
 Save visual references from the web directly to [Eagle](https://eagle.cool/) or your Downloads folder — with your existing browser session, no account, and no external server.
 
-**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/local-social-media-archiv/hbjcghkjdbmphmbgkjkhncmihcbhenjj) · [Eagle Companion in the Eagle Plugin Center](https://community-en.eagle.cool/plugin/101fa41d-106b-4539-95e3-8fd39e0d6d0f)
+**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/local-social-media-archiv/hbjcghkjdbmphmbgkjkhncmihcbhenjj) · [Firefox (manual install)](#firefox) · [Eagle Companion, optional](#eagle-companion-plugin)
 
 ![Local Social Media Archiver popup](docs/images/popup.png)
 
@@ -56,10 +56,13 @@ A temporary add-on is removed when Firefox closes; a permanent install needs the
 
 ### Eagle Companion plugin
 
-The companion is an onboarding and connection-check plugin. It does not receive or proxy browser data.
+**Optional.** The browser extension saves to Eagle without it: the companion only helps with setup and checks the connection. It does not receive or proxy browser data.
 
-1. Install it from the [Eagle Plugin Center](https://community-en.eagle.cool/plugin/101fa41d-106b-4539-95e3-8fd39e0d6d0f) (or download `local-social-media-archiver-eagle-companion.zip` from [Releases](../../releases) and install it through Eagle's plugin installation flow).
-2. Open **Local Social Media Archiver** in Eagle and select **Test Eagle Connection**.
+> **Known issue:** the plugin currently fails to download from the [Eagle Plugin Center](https://community-en.eagle.cool/plugin/101fa41d-106b-4539-95e3-8fd39e0d6d0f). An update is in review there. Until it is fixed, install it from GitHub:
+
+1. Download `local-social-media-archiver-eagle-companion.zip` from the [latest release](../../releases/latest) and unzip it into a folder you will keep.
+2. In Eagle, open the plugin menu, choose **Developer Options → Import Local Project**, and select that folder (the one with `manifest.json`).
+3. Open **Local Social Media Archiver** in Eagle and select **Test Eagle Connection**.
 
 The Chrome extension saves directly to Eagle's local Web API at `localhost:41595` when Eagle is open.
 
