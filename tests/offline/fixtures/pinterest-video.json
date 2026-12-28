@@ -1,0 +1,4 @@
+{ "resource_response": { "data": { "id": "123456", "title": "Loop", "link": "https://best-casino.example/win",
+  "pinner": { "username": "pin_author" },
+  "images": { "orig": { "url": "https://i.pinimg.com/originals/loop-cover.jpg", "width": 1080, "height": 1920 } },
+  "videos": { "video_list": { "V_HLSV4": { "url": "https://v1.pinimg.com/videos/mc/hls/aa/loop.m3u8", "width": 1080 } } } } } }

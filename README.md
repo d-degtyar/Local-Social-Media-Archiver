@@ -84,6 +84,8 @@ chrome-extension/       Manifest V3 extension source, shared by Chrome and Firef
 scripts/                build-extensions.mjs: dist/chrome/ and dist/firefox/ (Firefox manifest)
 eagle-companion/        Eagle Plugin Marketplace companion/onboarding plugin
 docs/                 README images, brand icon sources, store assets
+tests/offline/          tests on synthetic pages, run in CI
+tests/e2e/              tests on live Threads posts, run by hand
 ```
 
 ## Development

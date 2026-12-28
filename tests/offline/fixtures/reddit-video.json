@@ -1,0 +1,4 @@
+[{ "data": { "children": [{ "data": {
+  "title": "A video", "author": "video_author", "url": "https://v.redd.it/abc",
+  "secure_media": { "reddit_video": { "fallback_url": "https://v.redd.it/abc/DASH_720.mp4?source=fallback" } },
+  "preview": { "images": [{ "source": { "url": "https://external-preview.redd.it/poster.jpg" } }] } } }] } }]

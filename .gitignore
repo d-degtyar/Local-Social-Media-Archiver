@@ -6,3 +6,6 @@
 Thumbs.db
 .vscode/
 dist/
+
+# Dependencies of the offline tests
+node_modules/

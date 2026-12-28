@@ -15,3 +15,5 @@ node --check chrome-extension/collector.js
 node --check chrome-extension/popup.js
 node --check eagle-companion/js/plugin.js
 ```
+
+7. Run the offline tests (`cd tests/offline`, `npm ci`, `npx playwright install chromium`, `npm test`). When you change a site parser, add or update its page in [`tests/offline/fixtures`](tests/offline/README.md).

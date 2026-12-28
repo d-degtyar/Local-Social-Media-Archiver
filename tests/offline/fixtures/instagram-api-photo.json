@@ -1,0 +1,5 @@
+{ "items": [{ "code": "CfromFeed01", "user": { "username": "studio.test" }, "caption": { "text": "Opened from the feed" },
+  "original_width": 1080,
+  "image_versions2": { "candidates": [
+    { "url": "https://scontent.cdninstagram.com/full.jpg", "width": 1080, "height": 1350 },
+    { "url": "https://scontent.cdninstagram.com/small.jpg", "width": 320, "height": 400 }] } }] }

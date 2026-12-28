@@ -1,0 +1,8 @@
+[{ "data": { "children": [{ "data": {
+  "title": "A gallery", "selftext": "Body text", "author": "gallery_author", "is_gallery": true,
+  "gallery_data": { "items": [{ "media_id": "bbb" }, { "media_id": "aaa" }, { "media_id": "gone" }, { "media_id": "anim" }] },
+  "media_metadata": {
+    "aaa": { "status": "valid", "e": "Image", "s": { "u": "https://preview.redd.it/aaa.jpg?width=2000&s=1" } },
+    "anim": { "status": "valid", "e": "AnimatedImage", "s": { "gif": "https://i.redd.it/anim.gif", "mp4": "https://preview.redd.it/anim.mp4" } },
+    "bbb": { "status": "valid", "e": "Image", "s": { "u": "https://preview.redd.it/bbb.png?width=2000&s=2" } },
+    "gone": { "status": "failed" } } } }] } }]

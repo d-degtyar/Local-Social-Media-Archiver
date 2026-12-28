@@ -1,0 +1,26 @@
+<!doctype html>
+<title>Threads</title>
+<!-- The open post (OpenPost01): a photo and a video. Below it, a reply with its own photo. -->
+<script type="application/json">
+{ "thread_items": [
+  { "post": { "code": "OpenPost01", "pk": "21", "user": { "username": "studio.test" }, "caption": { "text": "Photo and video" },
+    "original_width": 1080, "media_type": 8,
+    "carousel_media": [
+      { "pk": "22", "media_type": 1, "original_width": 1080, "image_versions2": { "candidates": [
+        { "url": "https://scontent.cdninstagram.com/t-photo.jpg", "width": 1080, "height": 1350 },
+        { "url": "https://scontent.cdninstagram.com/t-photo-small.jpg", "width": 640, "height": 800 }] } },
+      { "pk": "23", "media_type": 2, "original_width": 1080,
+        "image_versions2": { "candidates": [{ "url": "https://scontent.cdninstagram.com/t-cover.jpg", "width": 1080, "height": 1350 }] },
+        "video_versions": [{ "url": "https://scontent.cdninstagram.com/t-video.mp4" }] }] } },
+  { "post": { "code": "ReplyPost1", "pk": "31", "user": { "username": "replier" }, "original_width": 1080,
+    "image_versions2": { "candidates": [{ "url": "https://scontent.cdninstagram.com/reply.jpg", "width": 1080, "height": 1350 }] } } }
+] }
+</script>
+<div data-pressable-container>
+  <a href="/@studio.test/post/OpenPost01"><time>1h</time></a>
+  <img src="https://scontent.cdninstagram.com/t-photo.jpg">
+</div>
+<div data-pressable-container>
+  <a href="/@replier/post/ReplyPost1"><time>5m</time></a>
+  <img src="https://scontent.cdninstagram.com/reply.jpg">
+</div>
