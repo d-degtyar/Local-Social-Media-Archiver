@@ -1,0 +1,5 @@
+{ "__typename": "Tweet", "text": "A video", "user": { "screen_name": "studio" }, "mediaDetails": [
+  { "type": "video", "media_url_https": "https://pbs.twimg.com/cover.jpg", "video_info": { "variants": [
+    { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/v.m3u8" },
+    { "content_type": "video/mp4", "bitrate": 632000, "url": "https://video.twimg.com/v/320x568/a.mp4" },
+    { "content_type": "video/mp4", "bitrate": 2176000, "url": "https://video.twimg.com/v/720x1280/b.mp4" }] } }] }

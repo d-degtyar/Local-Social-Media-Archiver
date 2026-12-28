@@ -1,0 +1,12 @@
+{
+  "name": "local-social-media-archiver-offline-tests",
+  "private": true,
+  "description": "Tests of the extension on synthetic pages, without live sites or accounts.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "selfsigned": "^5.5.0"
+  }
+}

@@ -1,0 +1,3 @@
+{ "items": [{ "user": { "username": "studio.test" }, "media_type": 2,
+  "image_versions2": { "candidates": [{ "url": "https://scontent.cdninstagram.com/story-cover.jpg", "width": 1080, "height": 1920 }] },
+  "video_versions": [{ "url": "https://scontent.cdninstagram.com/story.mp4", "width": 720, "height": 1280 }] }] }

@@ -1,0 +1,4 @@
+{ "resource_response": { "data": { "id": "123456", "title": "Poster: idea/2", "description": "A poster", "link": "https://studio.example/poster",
+  "pinner": { "username": "pin_author" },
+  "images": { "236x": { "url": "https://i.pinimg.com/236x/pin.jpg", "width": 236, "height": 354 },
+    "orig": { "url": "https://i.pinimg.com/originals/pin.png", "width": 2000, "height": 3000 } } } } }
