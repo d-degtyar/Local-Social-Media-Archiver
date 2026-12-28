@@ -1,6 +1,6 @@
 # Firefox Add-ons submission notes
 
-Use this as the starting text when submitting the Firefox build to [AMO](https://addons.mozilla.org/developers/). Mozilla reviews the listing and extension before signing or publishing it.
+The extension is live on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/local-social-media-archiver/). Use this text when updating the listing or submitting a new build to [AMO](https://addons.mozilla.org/developers/). Mozilla reviews the listing and extension before signing or publishing it.
 
 ## Listing text
 
