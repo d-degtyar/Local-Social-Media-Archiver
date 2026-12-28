@@ -2,7 +2,7 @@
 
 Save visual references from the web directly to [Eagle](https://eagle.cool/) or your Downloads folder — with your existing browser session, no account, and no external server.
 
-**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/local-social-media-archiv/hbjcghkjdbmphmbgkjkhncmihcbhenjj) · [Firefox (manual install)](#firefox) · [Eagle Companion, optional](#eagle-companion-plugin)
+**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/local-social-media-archiv/hbjcghkjdbmphmbgkjkhncmihcbhenjj) · [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/local-social-media-archiver/) · [Eagle Companion, optional](#eagle-companion-plugin)
 
 ![Local Social Media Archiver popup](docs/images/popup.png)
 
@@ -47,12 +47,23 @@ For Instagram Reels and LinkedIn video, play the video for a few seconds before 
 
 ### Firefox
 
-The same extension runs in Firefox 140 or later. Until it is listed on Firefox Add-ons, install it for testing:
+**[Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/local-social-media-archiver/)** (Firefox 140 or later)
+
+1. Click **Add to Firefox** on the store page and pin the extension to your toolbar.
+2. Open a supported post, wait for its media to load, then click the extension icon.
+3. Choose **Save to Eagle** or **Save to Downloads**.
+
+Keyboard shortcuts are changed in Firefox under `about:addons` › gear menu › *Manage Extension Shortcuts*.
+
+<details>
+<summary>Temporary install for testing</summary>
 
 1. Download `local-social-media-archiver-firefox.zip` from [Releases](../../releases) (or run `node scripts/build-extensions.mjs` and use `dist/firefox/`).
 2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on…**; pick the `.zip` (or `manifest.json` in the unpacked folder).
 
-A temporary add-on is removed when Firefox closes; a permanent install needs the Mozilla-signed build from Firefox Add-ons. Submission notes: [`docs/firefox-addon-listing.md`](docs/firefox-addon-listing.md). Keyboard shortcuts are changed in Firefox under `about:addons` › gear menu › *Manage Extension Shortcuts*.
+A temporary add-on is removed when Firefox closes. Submission notes: [`docs/firefox-addon-listing.md`](docs/firefox-addon-listing.md).
+
+</details>
 
 ### Eagle Companion plugin
 

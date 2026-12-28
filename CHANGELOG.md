@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.2.10 — Unreleased
+## 0.2.10 — 2026-12-22
 
 - Eagle: older Eagle builds have no /api/v2/app/info and answered it with 404, so every save stopped with "Eagle returned HTTP 404" (reported from Zen, a Firefox-based browser). The extension now falls back to /api/application/info. Tested in Firefox against an Eagle stand-in without the v2 API (tests/e2e: EAGLE_MOCK_OLD=1).
 
-## Eagle Companion 0.2.4 — Unreleased
+## Eagle Companion 0.2.4 — 2026-12-22
 
 - The connection test falls back to /api/application/info on Eagle builds without /api/v2/app/info, instead of reporting that Eagle is unreachable.
 
